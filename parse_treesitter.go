@@ -2,6 +2,7 @@ package navigator
 
 import (
 	"strings"
+	"sync"
 	"unsafe"
 
 	ts_yaml "github.com/sailpoint-oss/tree-sitter-openapi/bindings/go/openapi"
@@ -9,14 +10,38 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
+var (
+	yamlLanguageOnce sync.Once
+	yamlLanguage     *tree_sitter.Language
+	jsonLanguageOnce sync.Once
+	jsonLanguage     *tree_sitter.Language
+
+	yamlParserPool = sync.Pool{
+		New: func() any {
+			return tree_sitter.NewParser()
+		},
+	}
+	jsonParserPool = sync.Pool{
+		New: func() any {
+			return tree_sitter.NewParser()
+		},
+	}
+)
+
 // YAMLLanguage returns the tree-sitter Language for OpenAPI YAML.
 func YAMLLanguage() *tree_sitter.Language {
-	return tree_sitter.NewLanguage(unsafe.Pointer(ts_yaml.Language()))
+	yamlLanguageOnce.Do(func() {
+		yamlLanguage = tree_sitter.NewLanguage(unsafe.Pointer(ts_yaml.Language()))
+	})
+	return yamlLanguage
 }
 
 // JSONLanguage returns the tree-sitter Language for OpenAPI JSON.
 func JSONLanguage() *tree_sitter.Language {
-	return tree_sitter.NewLanguage(unsafe.Pointer(ts_json.Language()))
+	jsonLanguageOnce.Do(func() {
+		jsonLanguage = tree_sitter.NewLanguage(unsafe.Pointer(ts_json.Language()))
+	})
+	return jsonLanguage
 }
 
 // ParseTree parses using an existing tree-sitter CST for full source locations
@@ -76,16 +101,8 @@ func ParseContent(content []byte, uri string) *Index {
 		return nil
 	}
 	format := DetectFormat(uri, content)
-	parser := tree_sitter.NewParser()
-	defer parser.Close()
-
-	var lang *tree_sitter.Language
-	switch format {
-	case FormatJSON:
-		lang = JSONLanguage()
-	default:
-		lang = YAMLLanguage()
-	}
+	parser, putParser, lang := parserForFormat(format)
+	defer putParser(parser)
 	if err := parser.SetLanguage(lang); err != nil {
 		return nil
 	}
@@ -94,6 +111,21 @@ func ParseContent(content []byte, uri string) *Index {
 		return nil
 	}
 	return ParseTree(tree, content, uri, format)
+}
+
+func parserForFormat(format FileFormat) (*tree_sitter.Parser, func(*tree_sitter.Parser), *tree_sitter.Language) {
+	switch format {
+	case FormatJSON:
+		parser := jsonParserPool.Get().(*tree_sitter.Parser)
+		return parser, func(p *tree_sitter.Parser) {
+			jsonParserPool.Put(p)
+		}, JSONLanguage()
+	default:
+		parser := yamlParserPool.Get().(*tree_sitter.Parser)
+		return parser, func(p *tree_sitter.Parser) {
+			yamlParserPool.Put(p)
+		}, YAMLLanguage()
+	}
 }
 
 type treeParser struct {

@@ -138,6 +138,16 @@ Release coordination guidance lives in:
 
 The [Go module proxy](https://proxy.golang.org/) automatically indexes published tags after the release workflow pushes them.
 
+## Related Repositories
+
+This repo is part of a six-repo OpenAPI toolchain:
+
+- [tree-sitter-openapi](https://github.com/sailpoint-oss/tree-sitter-openapi) — grammar and tree-sitter bindings
+- [barrelman](https://github.com/sailpoint-oss/barrelman) — generic OpenAPI lint rules and plug-in surface
+- [cartographer](https://github.com/sailpoint-oss/cartographer) — source-to-OpenAPI extractor for Go, Java, TypeScript, Python, C#
+- [telescope](https://github.com/sailpoint-oss/telescope) — VS Code extension, language server, and CLI built on the above
+- [barometer](https://github.com/sailpoint-oss/barometer) — live HTTP contract testing and Arazzo runner
+
 ## License
 
 See [LICENSE](LICENSE) for details.

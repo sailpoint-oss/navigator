@@ -2,6 +2,7 @@ package navigator
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,11 +50,11 @@ func (d *Discovery) Scan(workspaceRoot string) error {
 	d.files = make(map[string]*DiscoveredFile)
 	d.roots = nil
 
-	return filepath.Walk(workspaceRoot, func(path string, info os.FileInfo, err error) error {
+	return filepath.WalkDir(workspaceRoot, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
-		if info.IsDir() {
+		if entry.IsDir() {
 			base := filepath.Base(path)
 			if base == "node_modules" || base == ".git" || base == "vendor" {
 				return filepath.SkipDir
@@ -71,6 +72,10 @@ func (d *Discovery) Scan(workspaceRoot string) error {
 			return nil
 		}
 
+		info, err := entry.Info()
+		if err != nil {
+			return nil
+		}
 		role := classifyFromDisk(path)
 		uri := PathToURI(path)
 		df := &DiscoveredFile{
@@ -177,7 +182,14 @@ func (d *Discovery) RemoveFile(path string) {
 }
 
 func classifyFromDisk(path string) FileRole {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
+	if err != nil {
+		return RoleUnknown
+	}
+	defer f.Close()
+
+	const maxScan = 2048
+	data, err := io.ReadAll(io.LimitReader(f, maxScan))
 	if err != nil {
 		return RoleUnknown
 	}

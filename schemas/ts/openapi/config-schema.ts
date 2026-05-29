@@ -137,13 +137,6 @@ export const TelescopeConfigSchema = z
 						"Glob patterns for files. Use ! prefix to exclude. Example: **/*.yaml or !**/node_modules/**",
 					)
 					.optional(),
-				sailpoint: z
-					.boolean()
-					.meta({ title: "sailpoint" })
-					.describe(
-						"Enable SailPoint-specific rules. When true, adds rules for x-sailpoint-api, user levels, security requirements, etc.",
-					)
-					.optional(),
 				rules: z
 					.array(OpenAPIRuleConfigSchema)
 					.meta({ title: "rules" })
@@ -185,7 +178,7 @@ export const TelescopeConfigSchema = z
 			
 			.meta({ title: "openapi" })
 			.describe(
-				"OpenAPI configuration. All fields are optional.\n\nFields: patterns, sailpoint, rules, rulesOverrides, extensions",
+				"OpenAPI configuration. All fields are optional.\n\nFields: patterns, rules, rulesOverrides, extensions",
 			)
 			.optional(),
 		additionalValidation: z

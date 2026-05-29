@@ -39,7 +39,7 @@ export const StringFormatSchema = z
 		"idn-hostname", // Internationalized hostname: api.例え.jp
 
 		// IP Address formats (RFC 2673/4291)
-		"ipv4", // IPv4 address: 192.168.1.1
+		"ipv4", // IPv4 address: 203.0.113.1
 		"ipv6", // IPv6 address: 2001:db8::1
 
 		// URI formats (RFC 3986/3987)
